@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Home Lights</title>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(to right, #2c5364, #203a43, #0f2027);
+      color: white;
+      text-align: center;
+      padding: 30px;
+    }
+    h1 {
+      margin-bottom: 30px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+      max-width: 900px;
+      margin: auto;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 15px;
+      padding: 20px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 60px;
+      height: 34px;
+      margin-top: 10px;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #f44336;
+      transition: .4s;
+      border-radius: 34px;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 26px;
+      width: 26px;
+      left: 4px;
+      bottom: 4px;
+      background-color: white;
+      transition: .4s;
+      border-radius: 50%;
+    }
+    input:checked + .slider {
+      background-color: #4CAF50;
+    }
+    input:checked + .slider:before {
+      transform: translateX(26px);
+    }
+    .status {
+      margin-top: 10px;
+      font-weight: bold;
+      font-size: 16px;
+    }
+    .onText {
+      color: #4CAF50;
+    }
+    .offText {
+      color: #f44336;
+    }
+  </style>
+</head>
+<body>
+  <h1>💡 Smart Home Dashboard</h1>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Living Room</h2>
+      <label class="switch">
+        <input type="checkbox" id="livingRoomSwitch">
+        <span class="slider"></span>
+      </label>
+      <div id="livingRoomStatus" class="status offText">OFF</div>
+    </div>
+
+    <div class="card">
+      <h2>Bedroom</h2>
+      <label class="switch">
+        <input type="checkbox" id="bedroomSwitch">
+        <span class="slider"></span>
+      </label>
+      <div id="bedroomStatus" class="status offText">OFF</div>
+    </div>
+
+    <div class="card">
+      <h2>Kitchen</h2>
+      <label class="switch">
+        <input type="checkbox" id="kitchenSwitch">
+        <span class="slider"></span>
+      </label>
+      <div id="kitchenStatus" class="status offText">OFF</div>
+    </div>
+
+    <div class="card">
+      <h2>Bathroom</h2>
+      <label class="switch">
+        <input type="checkbox" id="bathroomSwitch">
+        <span class="slider"></span>
+      </label>
+      <div id="bathroomStatus" class="status offText">OFF</div>
+    </div>
+
+    <div class="card">
+      <h2>Outdoor</h2>
+      <label class="switch">
+        <input type="checkbox" id="outdoorSwitch">
+        <span class="slider"></span>
+      </label>
+      <div id="outdoorStatus" class="status offText">OFF</div>
+    </div>
+  </div>
+
+  <script>
+    // ---------------- Firebase Config ----------------
+    var firebaseConfig = {
+      apiKey: "AIzaSyDClRsNOZseStm5vlg5e-DwoZGhGg0QGBs",
+      authDomain: "houselights-65a04.firebaseapp.com",
+      databaseURL: "https://houselights-65a04-default-rtdb.firebaseio.com/",
+      projectId: "houselights-65a04",
+      storageBucket: "houselights-65a04.appspot.com",
+      messagingSenderId: "318892951534",
+      appId: "1:318892951534:web:1234567890abcdef"
+    };
+    firebase.initializeApp(firebaseConfig);
+    var db = firebase.database();
+
+    // ---------------- One-time Database Setup ----------------
+    db.ref("rooms").once("value", function(snapshot) {
+      if (!snapshot.exists()) {
+        db.ref("rooms").set({
+          livingRoom: false,
+          bedroom: false,
+          kitchen: false,
+          bathroom: false,
+          outdoorLight: false
+        });
+        console.log("Rooms initialized in database");
+      }
+    });
+
+    // ---------------- Helper ----------------
+    function setupSwitch(path, switchId, statusId) {
+      var checkbox = document.getElementById(switchId);
+      var statusLabel = document.getElementById(statusId);
+
+      // Sync from Firebase
+      db.ref("rooms/" + path).on("value", function(snapshot) {
+        var state = snapshot.val() === true;
+        checkbox.checked = state;
+        if (state) {
+          statusLabel.textContent = "ON";
+          statusLabel.className = "status onText";
+        } else {
+          statusLabel.textContent = "OFF";
+          statusLabel.className = "status offText";
+        }
+      });
+
+      // Update Firebase when toggled
+      checkbox.addEventListener("change", function() {
+        db.ref("rooms/" + path).set(checkbox.checked);
+      });
+    }
+
+    // ---------------- Attach Switches ----------------
+    setupSwitch("livingRoom", "livingRoomSwitch", "livingRoomStatus");
+    setupSwitch("bedroom", "bedroomSwitch", "bedroomStatus");
+    setupSwitch("kitchen", "kitchenSwitch", "kitchenStatus");
+    setupSwitch("bathroom", "bathroomSwitch", "bathroomStatus");
+    setupSwitch("outdoorLight", "outdoorSwitch", "outdoorStatus");
+  </script>
+</body>
+</html>
